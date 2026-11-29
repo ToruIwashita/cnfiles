@@ -2600,19 +2600,21 @@ __ops_log_line() { # $1=出来事 $2=新しい順の位置(0が最新) $3=色の
   __repo_name "${ag_root[${p[2]}]:--}"; name=$REPLY
   label=${target_of[${p[2]}]:-${p[2]}}
   verb=${p[3]} obj=${p[4]} extra=${p[5]}
-  lw=$(( ops_label_w )) rw=16
+  # リポジトリ名の列は24桁(タスクの置き場の 日付_タイトル の名前でも日付の後ろが全角6字ほど見え,右の対象の列も狭めすぎない幅)
+  lw=$(( ops_label_w )) rw=24
   __clip "$label" $lw; label=$REPLY
   __clip "$name" $rw; name=$REPLY
   ow=$(( iw - 1 - 8 - 2 - lw - 2 - rw - 2 - 6 - 2 - (${#extra} ? ${#extra} + 2 : 0) ))
   (( ow < 8 )) && ow=8
   __clip "$obj" $ow; obj=$REPLY
+  # TARGET・リポジトリ名は見えている幅で詰める(字数で詰めると,全角の入った名前の行だけ後ろの列が全角の数だけ右にずれる)
   if (( ${3:-0} )); then
-    REPLY=" $ts  ${(r:lw:)label}  ${(r:rw:)name}  ${(r:6:)verb}  $obj${extra:+  $extra}"
+    REPLY=" $ts  ${(mr:lw:)label}  ${(mr:rw:)name}  ${(r:6:)verb}  $obj${extra:+  $extra}"
     return 0
   fi
   tc=${${(s: :):-255 252 249 246 244 242 240}[$(( $2 > 6 ? 7 : $2 + 1 ))]}
   col=${ops_verb_col[$verb]:-245}
-  REPLY=$'\e[38;5;242m'" $ts  "$'\e[38;5;244m'"${(r:lw:)label}  "$'\e[38;5;37m'"${(r:rw:)name}  "$'\e[1;38;5;'${col}m"${(r:6:)verb}"$'\e[0;38;5;'${tc}m"  $obj"
+  REPLY=$'\e[38;5;242m'" $ts  "$'\e[38;5;244m'"${(mr:lw:)label}  "$'\e[38;5;37m'"${(mr:rw:)name}  "$'\e[1;38;5;'${col}m"${(r:6:)verb}"$'\e[0;38;5;'${tc}m"  $obj"
   # 補足は,編集の増減(+追加 -削除)なら色を分け,ほか(子エージェントの種類等)はそのまま出す
   if [[ $extra == +<->' '-<-> ]]; then
     REPLY+="  "$'\e[38;5;34m'"${extra%% *}"$'\e[38;5;160m'" ${extra##* }"
