@@ -246,7 +246,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ai-agent-state claude Stop"
+            "command": "ai-agent-state claude StopFailure"
           }
         ]
       }

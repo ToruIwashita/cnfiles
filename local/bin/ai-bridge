@@ -2357,7 +2357,7 @@ __compose_screen() {
 # 材料は各AIのフックで ai-agent-state が残す作業ログ(<キー>.activity: 時刻 種類 ツール 対象 補足 作業ディレクトリ)
 # AIは一覧の並びが状態で入れ替わっても同じ名前で示せるよう,行番号ではなくTARGETで示す
 typeset -A repo_root_of ops_verb_col
-ops_verb_col=(ORDER 213 MSG 141 EDIT 48 EXEC 51 TEST 87 COMMIT 220 PUSH 214 SPAWN 141 FETCH 75 SEARCH 75 STEP 159 ASK 214 SKILL 141 AWAIT 214 DONE 203)
+ops_verb_col=(ORDER 213 MSG 141 EDIT 48 EXEC 51 TEST 87 COMMIT 220 PUSH 214 SPAWN 141 FETCH 75 SEARCH 75 STEP 159 ASK 214 SKILL 141 AWAIT 214 DONE 203 ERROR 196)
 ops_tsig=''
 ops_log=()
 ops_cached=()
@@ -2597,6 +2597,10 @@ __ops_load() {
             obj='no changes'
           fi
           __ops_add $t $key DONE "$obj${REPLY:+  in $REPLY}" '' ;;
+        E)
+          # APIのエラーで止まったターンは,作業を終えたのではないので,ワークスペースに終わりの印(✓)を出さないよう ag_end を付けない
+          ag_run[$key]='' ag_wait[$key]=''
+          __ops_add $t $key ERROR "$obj${extra:+: $extra}" '' ;;
       esac
     done
     (( ! ${#ev} )) || ops_ev[$key]+=${(F)ev}$'\n'

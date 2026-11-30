@@ -15,6 +15,7 @@
 #   PermissionRequest             -> blocked
 #   Notification                  -> blocked (権限の確認を含む入力待ちの通知,matcherで対象を限定して登録する,作業中の時だけ)
 #   Stop                          -> done (見ているペインならidle,サブエージェント等のAIの作業が裏で続いていればworking維持)
+#   StopFailure                   -> Stop と同じ (APIのエラーでターンが止まった時,作業ログにはエラーとして残す)
 #   Interrupt                     -> done (見ているペインならidle,codexのEsc中断,中断したターンにはStopが来ない)
 #   SessionStart                  -> idle (compact後は状態を変えない)
 #   SessionEnd                    -> 状態クリア
@@ -94,8 +95,8 @@ __resolve_state() {
         print idle
       fi
       ;;
-    Stop)
-      # ターン終了時にAIの作業が裏で続いていればまだ作業中扱い
+    Stop | StopFailure)
+      # ターン終了時にAIの作業が裏で続いていればまだ作業中扱い(APIのエラーでターンが止まった時も同じに決める)
       if __background_work_running "$input"; then
         print working
       else
@@ -137,9 +138,10 @@ __write_state() {
   mv -f "$tmp_file" "$state_dir/$pane_id.state"
 }
 
-# ai-bridgeの作業ログ用に,指示・ツールの開始と完了(失敗を含む)・承認待ち・ターン終了(中断を含む)を1行ずつ追記する
+# ai-bridgeの作業ログ用に,指示・ツールの開始と完了(失敗を含む)・承認待ち・ターン終了(中断を含む)・APIのエラーでのターン終了を1行ずつ追記する
 # 一覧の下に「どのリポジトリで何をしているか」を出すための短い要約だけを残す(コマンドは説明があれば説明を使う)
-# 形式: 時刻<TAB>種類(U=指示 P=開始 D=完了 F=失敗 W=承認待ち S=終了)<TAB>ツール<TAB>対象<TAB>補足<TAB>作業ディレクトリ
+# 形式: 時刻<TAB>種類(U=指示 P=開始 D=完了 F=失敗 W=承認待ち S=終了 E=エラーでの終了)<TAB>ツール<TAB>対象<TAB>補足<TAB>作業ディレクトリ
+# (E の対象はエラーの種類(rate_limit 等),補足はエラーの詳細)
 # 一覧にそのまま出すので,タブ・改行に限らず制御文字は空白にする(エスケープシーケンスで表示が崩れないように)
 # 増え続けないよう,64KBを超えたら新しい200行だけを残す(今のターンの指示がそれより前にあれば,その行も残す)
 # 記録した行の作業ディレクトリを REPLY に入れる(記録しなかった時は空,ペインに今の作業ディレクトリを書くのに使う)
@@ -159,6 +161,7 @@ __record_activity() {
     PostToolUseFailure) kind=F ;;
     PermissionRequest) kind=W ;;
     Stop | Interrupt) kind=S ;;
+    StopFailure) kind=E ;;
     *) return 0 ;;
   esac
 
@@ -177,6 +180,7 @@ __record_activity() {
         $now, $kind, $t,
         ( if $kind == "U" then ([.prompt // "" | split("\n")[] | select(test("\\S"))][0] // "" | flat | clip(120))
           elif $kind == "S" then ""
+          elif $kind == "E" then (.error // "" | flat)
           elif $shell then (($i.description // "") | flat) as $d | (if $d != "" then $d else ($cmd | flat | clip(100)) end)
           elif $t == "apply_patch" then ($patch | files | clip(120))
           elif $t == "Edit" or $t == "MultiEdit" or $t == "Write" or $t == "Read" then ($i.file_path // "")
@@ -196,6 +200,7 @@ __record_activity() {
           elif $kind == "D" and $t == "apply_patch" then counts([$patch | split("\n")[] | select(test("^[+-]") and (test("^(\\+\\+\\+|---) ") | not))])
           elif $kind == "P" and $shell then ($cmd | flat | clip(160))
           elif $kind == "P" and ($t == "Agent" or $t == "Task") then ($i.subagent_type // "")
+          elif $kind == "E" then (.error_details // "" | flat | clip(120))
           else "" end ),
         (.cwd // "")
       ]
