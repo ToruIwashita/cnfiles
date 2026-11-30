@@ -950,6 +950,7 @@ __move_window() {
 # (C-g は Space・\ の小窓と同じく閉じないようにし,zsh の既定の list-expand は1行の欄を崩すため,行を描き直すだけの redisplay にする)
 # (矢印キーも Esc で始まるため,続く文字を待つ時間(KEYTIMEOUT)は 10ms にして,Esc だけの時にすぐ取り消す)
 # (欄の頭の1桁は,枠に文字が付かないよう打てない半角スペース(vared の見出し)にする,小窓の zsh は早く開くよう設定のファイルを読まない)
+# (小窓の中は3行にする,zsh は端末が3行未満だと1行用の描き方になり,行の途中で全角の文字を消すとカーソルが1文字1桁しか戻らず,見た目より多く消えるため)
 # 取り消した時は何も書かないので,空で確定した時と見分けるため答えの前に = を付ける
 __edit_info() {
   local target session_id tmp editor
@@ -969,7 +970,7 @@ __edit_info() {
     KEYTIMEOUT=1
     vared -p " " memo && print -rn -- "=$memo" >| "$AI_BRIDGE_POPUP_OUT"'
   : >| "$work_dir/popup_out"
-  tmux display-popup -E -w 80% -h 3 -T " info ${target//\#/##} (Enter: save, Esc: cancel) " \
+  tmux display-popup -E -w 80% -h 5 -T " info ${target//\#/##} (Enter: save, Esc: cancel) " \
     -e "AI_BRIDGE_INFO_FILE=$info_dir/$session_id" -e "AI_BRIDGE_POPUP_OUT=$work_dir/popup_out" \
     zsh -f -c "$editor" 2>/dev/null || true
   REPLY=$(<"$work_dir/popup_out")
