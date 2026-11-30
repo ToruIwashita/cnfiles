@@ -624,8 +624,8 @@ __format_row() {
     "${${agent_pid:--}[1,7]}" \
     "${target_col/#▼/$open_mark}" \
     "${agent[1,7]}" \
-    "$label" \
     "$dir_col" \
+    "$label" \
     "$model_col" \
     "$ctx" \
     "$last" \
@@ -749,7 +749,7 @@ __render() {
   fi
   print
   # 選択できる時はデータ行の頭に番号(数字キーで選ぶ)が付くので,見出しも同じだけずらす
-  printf '%*s%-7s %-23s %-7s %-14s %-22s %-12s %-9s %s\n' $(( ${selectable:-0} ? 2 : 0 )) '' PID TARGET AGENT STATUS DIR MODEL CONTEXT LAST
+  printf '%*s%-7s %-23s %-7s %-22s %-14s %-12s %-9s %s\n' $(( ${selectable:-0} ? 2 : 0 )) '' PID TARGET AGENT DIR STATUS MODEL CONTEXT LAST
   # ターン終了イベントを取りこぼしてworkingのまま残った状態を倒す
   __reconcile_shared
   __render_rows
@@ -2166,7 +2166,7 @@ __split_rendered() {
   attention_id=${input_id:-$done_id}
   # INFO の表示では,列の名前(データ行の1つ上の行)も MODEL から後ろを INFO にする
   if (( info_view && first_row > 1 )); then
-    printf -v header '%*s%-7s %-23s %-7s %-14s %-22s %s' $(( selectable ? 2 : 0 )) '' PID TARGET AGENT STATUS DIR INFO
+    printf -v header '%*s%-7s %-23s %-7s %-22s %-14s %s' $(( selectable ? 2 : 0 )) '' PID TARGET AGENT DIR STATUS INFO
     lines[first_row-1]=$header
   fi
 
@@ -2187,7 +2187,7 @@ __split_rendered() {
   lines[selected_line]=$(__highlight_selected "${lines[selected_line]}")
 }
 
-# INFO の表示の行(一覧の行の DIR までの78桁に,MODEL から後ろの列の代わりにメモを続ける)
+# INFO の表示の行(一覧の行の STATUS までの78桁に,MODEL から後ろの列の代わりにメモを続ける)
 # メモはペインの右端の1桁手前まで使い,長いものは … で切り,メモの無い行は暗い - にする
 # (幅は描き手が描く時に聞き直したペインの幅で,選べる時は行の頭の番号の2桁の分を引く)
 __info_row() { # $1=一覧の行 $2=メモ → REPLY
