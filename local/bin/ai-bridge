@@ -48,16 +48,18 @@ typeset -A target_of agent_prio
 browse_order=()
 # キーの説明は1行にまとめると14インチの画面のウィンドウ(107桁)で見切れるため,4つに分けて ? を押すごとに順に見出しへ出す
 # 時刻はいつもの見出し(__render_title)にだけ出し,ここの説明は時刻に代えて出す(show_keys は出している方の番号,0はいつもの見出し)
-# (区切りは空白1つにし,C-n/C-p は C-n/p と縮める,見出しの幅はいつもの104桁に対して104桁・105桁で,i・+・- はどれに足しても107桁を超えるため4つ目に分ける)
+# (区切りは空白1つにし,C-n/C-p は C-n/p と縮める,見出しの幅はいつもの104桁に対して104桁・105桁で,b・i・+・- はどれに足しても107桁を超えるため4つ目に分ける)
 key_help=(
   'C-n/p:select C-s:open-close C-k:open-below C-;:reply C-l:open-dir C-y:copy-target C-u:clear'
   'e:restart E:restart-all x:exit X:exit-all O:save-all R:restore-all g:browse-repo C-g:open-pr'
-  'i:info +:edit-memo -:remove-memo'
+  'b:branch i:info +:edit-info -:remove-info'
 )
 show_keys=0
 # 一覧の下の作業の見える化(WORKSPACE・OPS.LOG・SYSTEM)は,起動時は出さず a を押した時だけ出す
 show_ops=0
-# i を押している間は,一覧の PID・TARGET・AGENT の列の代わりに DIR のgitのブランチ(BRANCH)を,MODEL から後ろの列の代わりに + で書いたメモ(MEMO)を出す
+# b を押している間は,一覧の PID・TARGET・AGENT の列の代わりに,DIR のgitのブランチ(BRANCH)を出す
+branch_view=0
+# i を押している間は,一覧の MODEL から後ろの列の代わりに,+ で書いたメモ(INFO)を出す
 info_view=0
 # X・x(一括・選んだ1つの終了)・E・e(一括・選んだ1つの再起動)・O(保存)・R(復元)を実行する前の確かめ(出している間は見出しを確かめの文に差し替え,y で実行する)
 # confirm_action は確かめている操作で,exit・restart・save・restore のどれか(確かめていない時は空)
@@ -556,7 +558,7 @@ __meta_columns() {
   fi
 }
 
-# DIR のgitの今のブランチ(i の INFO の表示の BRANCH に出す,gitの外なら空)
+# DIR のgitの今のブランチ(b の BRANCH の表示に出す,gitの外なら空)
 # 一覧を作るたびに行ごとに呼ぶため,git を起こさず HEAD を直に読む
 # (ワークツリーとサブモジュールの .git はファイルで,中の gitdir: の先に HEAD がある,相対パスは .git のある所から辿る)
 # ブランチに居ない時は git rev-parse --abbrev-ref HEAD と同じく HEAD にする
@@ -585,10 +587,11 @@ __branch_of() { # $1=作業ディレクトリ → REPLY
   fi
 }
 
-# 1行分の表示を整形する(形式: "<priority>\t<mtime>\t<キー>\t<TARGET>\t<整形済み表示行>\t<INFO の表示の頭>\t<メモ>")
+# 1行分の表示を整形する
+# (形式: "<priority>\t<mtime>\t<キー>\t<TARGET>\t<PID・TARGET・AGENT>\t<BRANCH>\t<DIR・STATUS>\t<MODEL・CONTEXT・LAST>\t<メモ>")
 # キーはtmux内ならペインID,tmux外なら sid-<session_id> で,選べる(ジャンプできる)のはペインIDの行だけ
 # 一覧の下の作業の見える化でAIを同じ名前で示すため,TARGETも添える(並びは状態で入れ替わるので行番号は使えない)
-# i の INFO の表示に替えるのは描き手なので,その表示の頭(BRANCH・DIR・STATUS の78桁)と,+ で書いたメモも添える
+# b の BRANCH の表示と i の INFO の表示で列を替えるのは描き手なので,表示の列は替える単位に分け,BRANCH と + で書いたメモも添える
 # (メモのタブと改行は区切りと紛れないよう空白にする)
 __format_row() {
   local target agent agent_pid state dir key mtime meta model ctx outdated model_col wait_label target_col open_mark
@@ -658,7 +661,7 @@ __format_row() {
     branch_col=$'\e[38;5;240m-\e[0m'${(l:38:: :):-}
   fi
 
-  printf '%s\t%s\t%s\t%s\t%-7s %s %-7s %s %s %s %s %s\t%s %s %s \t%s\n' \
+  printf '%s\t%s\t%s\t%s\t%-7s %s %-7s \t%s \t%s %s \t%s %s %s\t%s\n' \
     "$prio" \
     "$mtime" \
     "$key" \
@@ -666,14 +669,12 @@ __format_row() {
     "${${agent_pid:--}[1,7]}" \
     "${target_col/#▼/$open_mark}" \
     "${agent[1,7]}" \
+    "$branch_col" \
     "$dir_col" \
     "$label" \
     "$model_col" \
     "$ctx" \
     "$last" \
-    "$branch_col" \
-    "$dir_col" \
-    "$label" \
     "$info"
 }
 
@@ -941,7 +942,7 @@ __move_window() {
   tmux command-prompt -b -p "(move-window ${${info#* }//\#/##} to)" "move-window -s ${info%% *} -t '${${info#* }%:*}:%%'" 2>/dev/null || true
 }
 
-# 選んだペイン $1 のAIのメモ(MEMO)を小窓で書かせ,info_dir のそのAIのセッションIDのファイルに置く(今のメモを入れておき,空で確定すると消える)
+# 選んだペイン $1 のAIのメモ(INFO)を小窓で書かせ,info_dir のそのAIのセッションIDのファイルに置く(今のメモを入れておき,空で確定すると消える)
 # 置いたメモは,どの ai-bridge も1秒ごとの一覧の組み立てで読む
 # 書く欄は zsh の vared で,キーは zsh の設定(zsh.d/config.zsh)と同じく vi の挿入モードに,行の編集の C-a・C-b・C-e・C-f・C-h・BS・C-u・C-w・C-x を足したもの
 # (vi の挿入モードの C-h・BS は,挿入モードに入った所(入れておいた今のメモの後ろ)より前を消さず,今のメモを直せないため,前も消せるものにする)
@@ -956,7 +957,7 @@ __edit_info() {
   target=${target_of[$1]:-$1}
   session_id=$(jq -r '.session_id // ""' "$state_dir/$1.meta.json" 2>/dev/null || true)
   if [[ -z $session_id ]]; then
-    tmux display-message "Cannot edit memo for ${target//\#/##} (no session ID yet)" 2>/dev/null || true
+    tmux display-message "Cannot edit info for ${target//\#/##} (no session ID yet)" 2>/dev/null || true
     return 0
   fi
   editor='
@@ -968,7 +969,7 @@ __edit_info() {
     KEYTIMEOUT=1
     vared -p " " memo && print -rn -- "=$memo" >| "$AI_BRIDGE_POPUP_OUT"'
   : >| "$work_dir/popup_out"
-  tmux display-popup -E -w 80% -h 3 -T " memo ${target//\#/##} (Enter: save, Esc: cancel) " \
+  tmux display-popup -E -w 80% -h 3 -T " info ${target//\#/##} (Enter: save, Esc: cancel) " \
     -e "AI_BRIDGE_INFO_FILE=$info_dir/$session_id" -e "AI_BRIDGE_POPUP_OUT=$work_dir/popup_out" \
     zsh -f -c "$editor" 2>/dev/null || true
   REPLY=$(<"$work_dir/popup_out")
@@ -979,7 +980,7 @@ __edit_info() {
   __data_changed
 }
 
-# 選んだペイン $1 のAIのメモ(MEMO)を消す(+ で空にして確定した時と同じく,置き場のファイルを空にする)
+# 選んだペイン $1 のAIのメモ(INFO)を消す(+ で空にして確定した時と同じく,置き場のファイルを空にする)
 # 一覧はメモを出していない時もあり消えたかが見えないため,消した時は tmux の設定を読み直した時(prefix + r)と同じ形の小窓で知らせる
 # (1秒経つか何かキーを押すと閉じ,開いている間も一覧の描き直しを止めないよう裏で開く)
 __remove_info() {
@@ -990,7 +991,7 @@ __remove_info() {
   [[ -n $session_id && -s $info_dir/$session_id ]] || return 0
   : >| "$info_dir/$session_id" 2>/dev/null || return 0
   __data_changed
-  message="Removed memo: $target"
+  message="Removed info: $target"
   (
     # 描き手のEXITのtrap(後片付け)を裏で走らせないよう外す(__render_loop と同じ)
     trap - EXIT INT TERM HUP WINCH
@@ -2147,9 +2148,11 @@ __keep_browse_order() {
 # 選択中のペインがあれば目立たせ,一覧から消えていれば選択を外す
 # (ただし d・C-d・Space で起動して下に開いているAIは,AIが立ち上がって一覧に出るまでの間も選んだままにする)
 # 状態が変わった行と新しく出た行は閃光で知らせる(最初に一覧を出した時は全て新しいので光らせない)
-# 行の後ろに添えた INFO の表示の頭とメモ(__format_row)も外し,i で INFO の表示にしている時は,行をその頭とメモに替える
+# 表示の列は __format_row が替える単位に分けて添えるので,b の BRANCH の表示では PID・TARGET・AGENT の列を BRANCH に,
+# i の INFO の表示では MODEL から後ろの列をメモに替えてつなぐ
 __split_rendered() {
-  local line priority id target input_id done_id num input_priority done_priority info header
+  local line priority id target input_id done_id num input_priority done_priority left right header
+  local -a fields
   local -A states
 
   lines=()
@@ -2176,18 +2179,22 @@ __split_rendered() {
   for line in "${rendered[@]}"; do
     if [[ $line == *$'\t'* ]]; then
       (( first_row )) || first_row=$(( ${#lines} + 1 ))
-      priority=${line%%$'\t'*}
-      line=${line#*$'\t'}
-      id=${line%%$'\t'*}
-      line=${line#*$'\t'}
-      target=${line%%$'\t'*}
-      line=${line#*$'\t'}
-      info=${line#*$'\t'}
-      line=${line%%$'\t'*}
-      if (( info_view )); then
-        __info_row "${info%%$'\t'*}" "${info#*$'\t'}"
-        line=$REPLY
+      fields=("${(@ps:\t:)line}")
+      priority=${fields[1]}
+      id=${fields[2]}
+      target=${fields[3]}
+      if (( branch_view )); then
+        left=${fields[5]}
+      else
+        left=${fields[4]}
       fi
+      if (( info_view )); then
+        __info_cell "${fields[8]}"
+        right=$REPLY
+      else
+        right=${fields[7]}
+      fi
+      line=$left${fields[6]}$right
       agent_keys+=("$id")
       target_of[$id]=$target
       agent_prio[$id]=$priority
@@ -2209,9 +2216,19 @@ __split_rendered() {
     lines+=("$line")
   done
   attention_id=${input_id:-$done_id}
-  # INFO の表示では,列の名前(データ行の1つ上の行)も PID・TARGET・AGENT を BRANCH に,MODEL から後ろを MEMO にする
-  if (( info_view && first_row > 1 )); then
-    printf -v header '%*s%-39s %-22s %-14s %s' $(( selectable ? 2 : 0 )) '' BRANCH DIR STATUS MEMO
+  # b・i で列を替えている時は,列の名前(データ行の1つ上の行)も同じく替える
+  if (( (branch_view || info_view) && first_row > 1 )); then
+    if (( branch_view )); then
+      printf -v left '%-39s ' BRANCH
+    else
+      printf -v left '%-7s %-23s %-7s ' PID TARGET AGENT
+    fi
+    if (( info_view )); then
+      right=INFO
+    else
+      printf -v right '%-12s %-9s %s' MODEL CONTEXT LAST
+    fi
+    printf -v header '%*s%s%-22s %-14s %s' $(( selectable ? 2 : 0 )) '' "$left" DIR STATUS "$right"
     lines[first_row-1]=$header
   fi
 
@@ -2232,19 +2249,19 @@ __split_rendered() {
   lines[selected_line]=$(__highlight_selected "${lines[selected_line]}")
 }
 
-# INFO の表示の行(__format_row が添えた BRANCH・DIR・STATUS の78桁に,MODEL から後ろの列の代わりにメモを続ける)
+# INFO の表示で,MODEL から後ろの列の代わりに出すメモ(一覧の行の STATUS までの78桁に続ける)
 # メモはペインの右端の1桁手前まで使い,長いものは … で切り,メモの無い行は暗い - にする
 # (幅は描き手が描く時に聞き直したペインの幅で,選べる時は行の頭の番号の2桁の分を引く)
-__info_row() { # $1=INFO の表示の頭 $2=メモ → REPLY
+__info_cell() { # $1=メモ → REPLY
   integer width
 
   width=$(( pane_cols - (selectable ? 2 : 0) - 79 ))
   (( width >= 8 )) || width=8
-  if [[ -n $2 ]]; then
-    __clip "$2" $width
-    REPLY=$1$'\e[38;5;229m'$REPLY$'\e[0m'
+  if [[ -n $1 ]]; then
+    __clip "$1" $width
+    REPLY=$'\e[38;5;229m'$REPLY$'\e[0m'
   else
-    REPLY=$1$'\e[38;5;240m-\e[0m'
+    REPLY=$'\e[38;5;240m-\e[0m'
   fi
 }
 
@@ -3041,8 +3058,15 @@ if [[ ${1:-} == --session ]]; then
 fi
 
 if [[ ${1:-} == --once ]]; then
-  # データ行は,頭の優先度・キー・TARGETと,後ろに添えた INFO の表示の頭とメモを外して出す
-  __render | while IFS= read -r line; do print -r -- "${${${${line#*$'\t'}#*$'\t'}#*$'\t'}%%$'\t'*}"; done
+  # データ行は,頭の優先度・キー・TARGETと,BRANCH とメモを外し,いつもの一覧の列だけをつないで出す
+  __render | while IFS= read -r line; do
+    if [[ $line == *$'\t'* ]]; then
+      fields=("${(@ps:\t:)line}")
+      print -r -- "${fields[4]}${fields[6]}${fields[7]}"
+    else
+      print -r -- "$line"
+    fi
+  done
   exit 0
 fi
 
@@ -3278,9 +3302,14 @@ while :; do
             __move_window "$selected_id"
           fi
           ;;
+        b)
+          # PID・TARGET・AGENT の列と,DIR のgitのブランチ(BRANCH)を切り替える(一覧の中身は変えないので,この後の __split_rendered で作り直すだけ)
+          if (( selectable )); then
+            branch_view=$(( ! branch_view ))
+          fi
+          ;;
         i)
-          # PID・TARGET・AGENT とブランチ(BRANCH),MODEL から後ろの列と + で書いたメモ(MEMO)を切り替える
-          # (一覧の中身は変えないので,この後の __split_rendered で作り直すだけ)
+          # MODEL から後ろの列と,+ で書いたメモ(INFO)を切り替える(一覧の中身は変えないので,この後の __split_rendered で作り直すだけ)
           if (( selectable )); then
             info_view=$(( ! info_view ))
           fi
