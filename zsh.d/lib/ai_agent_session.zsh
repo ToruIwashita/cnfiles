@@ -62,31 +62,32 @@ __ai-agent-session-add() {
   }
 }
 
-__ai-agent-session-update-id() {
-  local ai_agent session_name session_id session_prefix sessions_file sessions_file_tmp
+__ai-agent-session-update-record() {
+  local ai_agent session_name session_id session_path session_prefix session_record record_key sessions_file sessions_file_tmp
 
   ai_agent=$1
   session_name=$2
   session_id=$3
+  session_path=$4
   session_prefix=$(__ai-agent-session-prefix "$ai_agent") || return 1
+  session_record=$(__ai-agent-session-format "$ai_agent" "$session_name" "$session_id" "$session_path") || return 1
+  record_key="${session_prefix}${session_id} - "
   sessions_file=$AI_AGENT_SESSIONS_FILE_PATH
 
   if [[ ! -f $sessions_file ]]; then
     return 1
   fi
 
-  if (( $(awk -v prefix="$session_prefix" -v name=" - ${session_name}@" '
-    index($0, prefix) == 1 && index($0, name) { count++ }
-    END { print count + 0 }
-  ' "$sessions_file") != 1 )); then
+  if (( $(awk -v key="$record_key" 'index($0, key) == 1 { count++ } END { print count + 0 }' "$sessions_file") != 1 )); then
     return 1
   fi
 
   sessions_file_tmp=$(command mktemp "${sessions_file}.tmp.XXXXXX") || return 1
 
   {
-    awk -v prefix="$session_prefix" -v name=" - ${session_name}@" -v id="$session_id" '
-      index($0, prefix) == 1 && index($0, name) { sub(/[|] [^ ]+ - /, "| " id " - ") }
+    # -v で渡すとバックスラッシュがエスケープとして解釈されるため,記録は環境変数で渡す
+    SESSION_RECORD=$session_record awk -v key="$record_key" '
+      index($0, key) == 1 { print ENVIRON["SESSION_RECORD"]; next }
       { print }
     ' "$sessions_file" >| "$sessions_file_tmp" || return 1
     command mv "$sessions_file_tmp" "$sessions_file"
