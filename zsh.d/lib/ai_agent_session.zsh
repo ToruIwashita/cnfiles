@@ -188,19 +188,56 @@ __ai-agent-session-resume-command() {
 }
 
 __ai-agent-session-read-line() {
-  local terminal_state
+  local terminal_state key value
+  integer width
 
   terminal_state=$(command stty -g < /dev/tty) || return 1
 
   {
-    command stty icanon echo intr undef eof '^C' < /dev/tty || return 1
-    if ! IFS= read -r "$1" < /dev/tty; then
-      print '^C'
-      return 130
-    fi
+    command stty -icanon -echo intr undef < /dev/tty || return 1
+    while :; do
+      read -k 1 key < /dev/tty || return 1
+      case $key in
+        $'\r' | $'\n')
+          print
+          break
+          ;;
+        $'\x03')
+          print '^C'
+          return 130
+          ;;
+        $'\x7f' | $'\b' | $'\x15')
+          (( $#value )) || continue
+          if [[ $key == $'\x15' ]]; then
+            width=${(m)#value}
+            value=
+          else
+            width=${(m)#value[-1]}
+            value=${value[1,-2]}
+          fi
+          print -rn -- "${(pl:width::\b:)}${(l:width:: :)}${(pl:width::\b:)}"
+          ;;
+        $'\e')
+          read -k 1 -t 0.05 key < /dev/tty || continue
+          if [[ $key == '[' ]]; then
+            while read -k 1 -t 0.05 key < /dev/tty && [[ $key != [@-~] ]]; do :; done
+          elif [[ $key == O ]]; then
+            read -k 1 -t 0.05 key < /dev/tty
+          fi
+          ;;
+        [[:cntrl:]])
+          ;;
+        *)
+          value+=$key
+          print -rn -- "$key"
+          ;;
+      esac
+    done
   } always {
     command stty "$terminal_state" < /dev/tty
   }
+
+  typeset -g "$1=$value"
 }
 
 __ai-agent-session-select-next() {
