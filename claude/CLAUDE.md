@@ -77,7 +77,7 @@ LLMが起こしがちな誤りを抑え,信頼性の高い成果物を出すこ�
 
 **作業開始時に `~/.claude/settings.json` の `permissions.deny` を一読し,該当コマンドは試行せず代替する**
 
-- 例: `Bash(git -C:*)` → `cd <path> && git <subcommand>`
+- 例: `Bash(git -C:*)` → `cd <path>` を単独で実行してから,次の呼び出しで `git <subcommand>` を実行する（`sandbox.excludedCommands` の対象のコマンドは,`&&` 等で繋ぐと呼び出し全体がサンドボックス内で実行され失敗するため）
 
 ### 5.3 tmuxペインで起動したサブエージェントの後始末
 
