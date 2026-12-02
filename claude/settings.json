@@ -347,6 +347,7 @@
       "git pull *",
       "git status *",
       "git branch *",
+      "git switch *",
       "git commit *",
       "git rebase *",
       "pbcopy *",
