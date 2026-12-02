@@ -61,8 +61,8 @@ show_ops=0
 branch_view=0
 # i を押している間は,一覧の MODEL から後ろの列の代わりに,+ で書いたメモ(INFO)を出す
 info_view=0
-# X・x(一括・選んだ1つの終了)・E・e(一括・選んだ1つの再起動)・O(保存)・R(復元)を実行する前の確かめ(出している間は見出しを確かめの文に差し替え,y で実行する)
-# confirm_action は確かめている操作で,exit・restart・save・restore のどれか(確かめていない時は空)
+# X・x(一括・選んだ1つの終了)・E・e(一括・選んだ1つの再起動)・O(保存)・R(復元)・T(固定を全部外す)を実行する前の確かめ(出している間は見出しを確かめの文に差し替え,y で実行する)
+# confirm_action は確かめている操作で,exit・restart・save・restore・untack のどれか(確かめていない時は空)
 confirm_action=''
 confirm_prompt=''
 exit_targets=()
@@ -1076,6 +1076,23 @@ __remove_tack() {
   [[ -n $session_id && -s $tack_dir/$session_id ]] || return 0
   : >| "$tack_dir/$session_id" 2>/dev/null || return 0
   __data_changed
+}
+
+# T で外す固定の数を数え,見出しに出す確かめの文を作る(一覧に出ていないAIの固定も外すので,それも数える)
+__plan_untack() {
+  local f
+  integer n
+
+  for f in "$tack_dir"/*(N); do
+    if [[ $(<"$f") == <-> ]]; then
+      (( ++n ))
+    fi
+  done
+  if (( n )); then
+    confirm_prompt=$'\e[1;97;41m'"AI Bridge  Untack $n AI(s)? y/N"$'\e[0m'
+  else
+    confirm_prompt=$'\e[1;97;41m'"AI Bridge  Nothing to untack"$'\e[0m'
+  fi
 }
 
 # 一覧の上への固定を全部外す
@@ -3272,6 +3289,9 @@ while :; do
             restore)
               __restore_agents
               ;;
+            untack)
+              __remove_all_tacks
+              ;;
           esac
         fi
         confirm_action=''
@@ -3427,8 +3447,10 @@ while :; do
           fi
           ;;
         T)
+          # 固定を全部外す前に,外す数を見出しに出して確かめる
           if (( selectable )); then
-            __remove_all_tacks
+            __plan_untack
+            confirm_action=untack
           fi
           ;;
         $'\x15') # Ctrl+u
