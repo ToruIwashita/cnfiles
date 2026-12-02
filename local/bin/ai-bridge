@@ -19,9 +19,9 @@ zmodload -F zsh/files b:zf_mv
 zmodload -F zsh/stat b:zstat
 
 # 置き場は役割で分ける(新しいファイルもこれに従う)
-#   設定 ~/.config/ai_agents: 人が決めて置くもの(どのAIを使うか等)
-#   データ AI_AGENTS_DATA_DIR_PATH(~/.local/share/ai_agents): 人が書いたもの(+ のメモ・保存済みのセッションの一覧),AIのサンドボックスの中のコマンドからも書ける
-#   状態 AI_AGENTS_STATE_DIR_PATH(~/.local/state/ai_agents): ai-bridge と hook が書く今の様子(AIごとの状態・O で保存したAI・push の許可),
+#   設定 AI_AGENTS_CONFIG_DIR_PATH: 人が決めて置くもの(どのAIを使うか等)
+#   データ AI_AGENTS_DATA_DIR_PATH: 人が書いたもの(+ のメモ・t で一覧の上に固定する順番・保存済みのセッションの一覧),AIのサンドボックスの中のコマンドからも書ける
+#   状態 AI_AGENTS_STATE_DIR_PATH: ai-bridge と hook が書く今の様子(AIごとの状態・O で保存したAI・push の許可),
 #     AIのサンドボックスの中からは書けない(Claude も Codex も hook はサンドボックスの外で動くため,状態の置き場を書ける場所に入れなくてよい)
 #   書けるかはサンドボックスの設定(claude/settings.json の sandbox.filesystem.allowWrite,codex/config.toml の workspace_roots)で決まり,
 #   push の許可のようにAIに書き換えられては困るものはデータに置かない
@@ -48,11 +48,11 @@ typeset -A target_of agent_prio
 browse_order=()
 # キーの説明は1行にまとめると14インチの画面のウィンドウ(107桁)で見切れるため,4つに分けて ? を押すごとに順に見出しへ出す
 # 時刻はいつもの見出し(__render_title)にだけ出し,ここの説明は時刻に代えて出す(show_keys は出している方の番号,0はいつもの見出し)
-# (区切りは空白1つにし,C-n/C-p は C-n/p と縮める,見出しの幅はいつもの104桁に対して104桁・105桁で,b・i・+・- はどれに足しても107桁を超えるため4つ目に分ける)
+# (区切りは空白1つにし,C-n/C-p は C-n/p と縮める,見出しの幅はいつもの104桁に対して104桁・105桁で,b・i・+・-・t・C-t・T はどれに足しても107桁を超えるため4つ目に分ける)
 key_help=(
   'C-n/p:select C-s:open-close C-k:open-below C-;:reply C-l:open-dir C-y:copy-target C-u:clear'
   'e:restart E:restart-all x:exit X:exit-all O:save-all R:restore-all g:browse-repo C-g:open-pr'
-  'b:branch i:info +:edit-info -:remove-info'
+  'b:branch i:info +:edit-info -:remove-info t:tack C-t:untack T:untack-all'
 )
 show_keys=0
 # 一覧の下の作業の見える化(WORKSPACE・OPS.LOG・SYSTEM)は,起動時は出さず a を押した時だけ出す
@@ -78,6 +78,8 @@ resurrect_file=$state_root/resurrect.tsv
 # + で書いたメモの置き場(AIのセッションIDごとに1つのファイルに置き,中身が空ならメモ無し)
 # セッションIDごとにするのは,E・e の再起動や R の復元,保存済みのセッションの起動で開き直しても同じセッションIDで再開され,メモが付いてくるため
 info_dir=$data_root/info
+# t で一覧の上に固定する順番(数)の置き場(メモと同じくAIのセッションIDごとに1つのファイルに置き,中身が数でなければ固定無し)
+tack_dir=$data_root/tack
 
 # 一覧の行を作る小さな関数は,行ごとに何度も呼ぶため,サブシェルを起こさないよう結果を REPLY に入れる
 
@@ -588,14 +590,14 @@ __branch_of() { # $1=作業ディレクトリ → REPLY
 }
 
 # 1行分の表示を整形する
-# (形式: "<priority>\t<mtime>\t<キー>\t<TARGET>\t<PID・TARGET・AGENT>\t<BRANCH>\t<DIR・STATUS>\t<MODEL・CONTEXT・LAST>\t<メモ>")
+# (形式: "<t で固定していれば0,ほかは1>\t<固定の順番>\t<priority>\t<mtime>\t<キー>\t<TARGET>\t<PID・TARGET・AGENT>\t<BRANCH>\t<DIR・STATUS>\t<MODEL・CONTEXT・LAST>\t<メモ>")
 # キーはtmux内ならペインID,tmux外なら sid-<session_id> で,選べる(ジャンプできる)のはペインIDの行だけ
 # 一覧の下の作業の見える化でAIを同じ名前で示すため,TARGETも添える(並びは状態で入れ替わるので行番号は使えない)
 # b の BRANCH の表示と i の INFO の表示で列を替えるのは描き手なので,表示の列は替える単位に分け,BRANCH と + で書いたメモも添える
 # (メモのタブと改行は区切りと紛れないよう空白にする)
 __format_row() {
-  local target agent agent_pid state dir key mtime meta model ctx outdated model_col wait_label target_col open_mark
-  local prio label dir_col last session_id info branch_col
+  local target agent agent_pid state dir key mtime meta model ctx outdated model_col wait_label target_col
+  local prio label dir_col last session_id info branch_col tack tack_keys
   local -a fields
   target=$1
   agent=$2
@@ -619,6 +621,16 @@ __format_row() {
     # メモはサンドボックスの中のAIのコマンドからも書けるため,端末の制御文字(タブ・改行を含む)は空白にしてから出す
     info=${info//[[:cntrl:]]/ }
   fi
+  # 固定の順番も同じくAIのコマンドから書けるため,数の時だけ使う
+  tack=''
+  if [[ -n $session_id && -s $tack_dir/$session_id ]]; then
+    tack=$(<"$tack_dir/$session_id")
+  fi
+  if [[ $tack == <-> ]]; then
+    tack_keys=0$'\t'$tack
+  else
+    tack_keys=1$'\t'0
+  fi
 
   # 古い版の印(↑)は,下に開いている印と同じく,幅をそろえた後で色を付ける
   if [[ $outdated == 1 ]]; then
@@ -634,11 +646,20 @@ __format_row() {
     wait_label=$REPLY
   fi
 
+  # t で固定した行は,TARGET の前に ✦ と固定の順番を黄色の太字で出す(下に開いている行は,空白を挟まず ▼ を続ける)
   # 下に開いている印(▼)は細い記号でも目に留まるよう,鮮やかな赤の太字にする
   # 色の指定が幅に数えられないよう,幅をそろえた後で色を付ける
-  __pad "$target" 23
-  target_col=$REPLY
-  open_mark=$'\e[1;38;5;196m▼\e[0m'
+  if [[ $tack == <-> && $target == '▼ '* ]]; then
+    __pad "✦$tack$target" 23
+    target_col=$'\e[1;38;5;220m'✦$tack$'\e[0m'${REPLY#✦$tack}
+  elif [[ $tack == <-> ]]; then
+    __pad "✦$tack $target" 23
+    target_col=$'\e[1;38;5;220m'✦$tack$'\e[0m'${REPLY#✦$tack}
+  else
+    __pad "$target" 23
+    target_col=$REPLY
+  fi
+  [[ $target != '▼ '* ]] || target_col=${target_col/▼/$'\e[1;38;5;196m▼\e[0m'}
 
   __priority_for "$state"
   prio=$REPLY
@@ -661,13 +682,14 @@ __format_row() {
     branch_col=$'\e[38;5;240m-\e[0m'${(l:38:: :):-}
   fi
 
-  printf '%s\t%s\t%s\t%s\t%-7s %s %-7s \t%s \t%s %s \t%s %s %s\t%s\n' \
+  printf '%s\t%s\t%s\t%s\t%s\t%-7s %s %-7s \t%s \t%s %s \t%s %s %s\t%s\n' \
+    "$tack_keys" \
     "$prio" \
     "$mtime" \
     "$key" \
     "${target#▼ }" \
     "${${agent_pid:--}[1,7]}" \
-    "${target_col/#▼/$open_mark}" \
+    "$target_col" \
     "${agent[1,7]}" \
     "$branch_col" \
     "$dir_col" \
@@ -850,8 +872,9 @@ __render_title() {
 __render_rows() {
   # 古い版の印のため,インストール済みの版は行ごとでなく一覧を作るたびに1回だけ調べる
   claude_installed=$(__claude_installed_version)
-  # 同じ状態の中では直近に状態が変わったものを上に出す(データ行は優先度・キー・TARGETを先頭に残す)
-  __emit_rows | sort -t$'\t' -k1,1n -k2,2nr | cut -f1,3-
+  # t で固定した行を順番どおりに上に出し,ほかは状態ごとに,同じ状態の中では直近に状態が変わったものを上に出す
+  # (データ行は優先度・キー・TARGETを先頭に残す)
+  __emit_rows | sort -t$'\t' -k1,1n -k2,2n -k3,3n -k4,4nr | cut -f3,5-
 }
 
 # 選んだペインへ移り,そのセッションを表示しているiTerm2のウィンドウも前面に出す
@@ -942,8 +965,7 @@ __move_window() {
   tmux command-prompt -b -p "(move-window ${${info#* }//\#/##} to)" "move-window -s ${info%% *} -t '${${info#* }%:*}:%%'" 2>/dev/null || true
 }
 
-# 選んだペイン $1 のAIのメモ(INFO)を小窓で書かせ,info_dir のそのAIのセッションIDのファイルに置く(今のメモを入れておき,空で確定すると消える)
-# 置いたメモは,どの ai-bridge も1秒ごとの一覧の組み立てで読む
+# + のメモ・t の固定の順番を小窓で書かせる zsh のスクリプト(AI_BRIDGE_POPUP_IN のファイルの中身を入れておき,確定した答えを AI_BRIDGE_POPUP_OUT のファイルに書く)
 # 書く欄は zsh の vared で,キーは zsh の設定(zsh.d/config.zsh)と同じく vi の挿入モードに,行の編集の C-a・C-b・C-e・C-f・C-h・BS・C-u・C-w・C-x を足したもの
 # (vi の挿入モードの C-h・BS は,挿入モードに入った所(入れておいた今のメモの後ろ)より前を消さず,今のメモを直せないため,前も消せるものにする)
 # (Enter で確定,Space・\ の小窓と同じく Esc で取り消せるよう,Esc は vi のコマンドモードにせず取り消しにする)
@@ -952,9 +974,34 @@ __move_window() {
 # (欄の頭の1桁は,枠に文字が付かないよう打てない半角スペース(vared の見出し)にする,小窓の zsh は早く開くよう設定のファイルを読まない)
 # (小窓の中は1行で,zsh は端末が3行未満だと1行用の描き方になり,行の途中で全角の文字を足したり消したりすると,カーソルが1文字1桁しか動かず見た目より多く消える等,
 #  少しずつ描き足す所がずれるため,中身を変える操作(打つ・消す・貼り付ける)のたびに行を丸ごと描き直させる)
+# (AI_BRIDGE_POPUP_MAX があれば,欄が送られて書いた所が隠れないよう,その字数より多くは打てなくし,入れておく中身と貼り付けた分は後ろを切る)
+# (AI_BRIDGE_POPUP_DIGITS があれば,数字のほかは打てなくし,入れておく中身と貼り付けた分からも数字のほかを除く)
 # 取り消した時は何も書かないので,空で確定した時と見分けるため答えの前に = を付ける
+popup_editor='
+    memo=""
+    integer max=${AI_BRIDGE_POPUP_MAX:-0}
+    [[ ! -r $AI_BRIDGE_POPUP_IN ]] || memo=$(<"$AI_BRIDGE_POPUP_IN")
+    [[ -z $AI_BRIDGE_POPUP_DIGITS ]] || memo=${memo//[^0-9]/}
+    (( ! max )) || memo=${memo[1,max]}
+    bindkey -v
+    bindkey -v "^a" beginning-of-line "^b" backward-char "^e" end-of-line "^f" forward-char "^g" redisplay "^h" backward-delete-char "^?" backward-delete-char \
+      "^u" kill-whole-line "^w" backward-kill-word "^x" kill-word "^[" send-break
+    KEYTIMEOUT=1
+    __redraw() {
+      [[ $WIDGET == self-insert ]] && (( max && $#BUFFER >= max )) && return
+      [[ $WIDGET == self-insert && -n $AI_BRIDGE_POPUP_DIGITS && $KEYS != [0-9] ]] && return
+      zle .$WIDGET
+      [[ -z $AI_BRIDGE_POPUP_DIGITS ]] || BUFFER=${BUFFER//[^0-9]/}
+      (( ! max )) || BUFFER=${BUFFER[1,max]}
+      zle redisplay
+    }
+    for w in self-insert backward-delete-char kill-word backward-kill-word kill-whole-line bracketed-paste; do zle -N $w __redraw; done
+    vared -p " " memo && print -rn -- "=$memo" >| "$AI_BRIDGE_POPUP_OUT"'
+
+# 選んだペイン $1 のAIのメモ(INFO)を小窓で書かせ,info_dir のそのAIのセッションIDのファイルに置く(今のメモを入れておき,空で確定すると消える)
+# 置いたメモは,どの ai-bridge も1秒ごとの一覧の組み立てで読む
 __edit_info() {
-  local target session_id tmp editor
+  local target session_id tmp
 
   target=${target_of[$1]:-$1}
   session_id=$(jq -r '.session_id // ""' "$state_dir/$1.meta.json" 2>/dev/null || true)
@@ -962,20 +1009,10 @@ __edit_info() {
     tmux display-message "Cannot edit info for ${target//\#/##} (no session ID yet)" 2>/dev/null || true
     return 0
   fi
-  editor='
-    memo=""
-    [[ ! -r $AI_BRIDGE_INFO_FILE ]] || memo=$(<"$AI_BRIDGE_INFO_FILE")
-    bindkey -v
-    bindkey -v "^a" beginning-of-line "^b" backward-char "^e" end-of-line "^f" forward-char "^g" redisplay "^h" backward-delete-char "^?" backward-delete-char \
-      "^u" kill-whole-line "^w" backward-kill-word "^x" kill-word "^[" send-break
-    KEYTIMEOUT=1
-    __redraw() { zle .$WIDGET; zle redisplay }
-    for w in self-insert backward-delete-char kill-word backward-kill-word kill-whole-line bracketed-paste; do zle -N $w __redraw; done
-    vared -p " " memo && print -rn -- "=$memo" >| "$AI_BRIDGE_POPUP_OUT"'
   : >| "$work_dir/popup_out"
   tmux display-popup -E -w 80% -h 3 -T " info ${target//\#/##} (Enter: save, Esc: cancel) " \
-    -e "AI_BRIDGE_INFO_FILE=$info_dir/$session_id" -e "AI_BRIDGE_POPUP_OUT=$work_dir/popup_out" \
-    zsh -f -c "$editor" 2>/dev/null || true
+    -e "AI_BRIDGE_POPUP_IN=$info_dir/$session_id" -e "AI_BRIDGE_POPUP_OUT=$work_dir/popup_out" \
+    zsh -f -c "$popup_editor" 2>/dev/null || true
   REPLY=$(<"$work_dir/popup_out")
   # = で始まる語は zsh がコマンドの場所に置き換える(EQUALS)ため,= は引用符で囲む
   [[ $REPLY == '='* ]] || return 0
@@ -1002,6 +1039,53 @@ __remove_info() {
     tmux display-popup -E -b rounded -S 'fg=colour38' -w $(( ${(m)#message} + 4 )) -h 3 \
       zsh -f -c 'printf "\e[?25l\e[1;38;5;51m %s" "$1"; read -s -t 1 -k 1' zsh "$message"
   ) </dev/null >/dev/null 2>&1 &!
+}
+
+# 選んだペイン $1 のAIを一覧の上に固定する順番(数)を小窓で書かせ,tack_dir のそのAIのセッションIDのファイルに置く
+# (今の順番を入れておき,空で確定すると固定を外す,欄は数字しか打てないが,Tab の補完等で数でない答えになった時は置かずに知らせる)
+# (小窓は3桁が欄を送らずに見える幅にして3字までしか打てなくし,題はその幅の枠に収まる tack だけにする)
+__edit_tack() {
+  local target session_id tmp
+
+  target=${target_of[$1]:-$1}
+  session_id=$(jq -r '.session_id // ""' "$state_dir/$1.meta.json" 2>/dev/null || true)
+  if [[ -z $session_id ]]; then
+    tmux display-message "Cannot tack ${target//\#/##} (no session ID yet)" 2>/dev/null || true
+    return 0
+  fi
+  : >| "$work_dir/popup_out"
+  tmux display-popup -E -w 8 -h 3 -T tack \
+    -e "AI_BRIDGE_POPUP_IN=$tack_dir/$session_id" -e "AI_BRIDGE_POPUP_OUT=$work_dir/popup_out" -e AI_BRIDGE_POPUP_MAX=3 -e AI_BRIDGE_POPUP_DIGITS=1 \
+    zsh -f -c "$popup_editor" 2>/dev/null || true
+  REPLY=$(<"$work_dir/popup_out")
+  [[ $REPLY == '='* ]] || return 0
+  if [[ ${REPLY#=} != (|<->) ]]; then
+    tmux display-message "Tack order must be a number: ${${REPLY#=}//\#/##}" 2>/dev/null || true
+    return 0
+  fi
+  tmp=$tack_dir/.$session_id.$EPOCHREALTIME
+  mkdir -p "$tack_dir" && print -rn -- "${REPLY#=}" >| "$tmp" && zf_mv -f "$tmp" "$tack_dir/$session_id"
+  __data_changed
+}
+
+# 選んだペイン $1 のAIの一覧の上への固定を外す(t で空にして確定した時と同じく,置き場のファイルを空にする)
+__remove_tack() {
+  local session_id
+
+  session_id=$(jq -r '.session_id // ""' "$state_dir/$1.meta.json" 2>/dev/null || true)
+  [[ -n $session_id && -s $tack_dir/$session_id ]] || return 0
+  : >| "$tack_dir/$session_id" 2>/dev/null || return 0
+  __data_changed
+}
+
+# 一覧の上への固定を全部外す
+__remove_all_tacks() {
+  local f
+
+  for f in "$tack_dir"/*(N); do
+    : >| "$f" 2>/dev/null || true
+  done
+  __data_changed
 }
 
 # 選んだペイン $1 の作業ディレクトリ(DIR)が git の中の時だけ,そこで関数 $2 を裏で動かす(g・C-g で使う)
@@ -3330,6 +3414,21 @@ while :; do
         -)
           if (( selectable )) && [[ -n $selected_id ]]; then
             __remove_info "$selected_id"
+          fi
+          ;;
+        t)
+          if (( selectable )) && [[ -n $selected_id ]]; then
+            __edit_tack "$selected_id"
+          fi
+          ;;
+        $'\x14') # Ctrl+t
+          if (( selectable )) && [[ -n $selected_id ]]; then
+            __remove_tack "$selected_id"
+          fi
+          ;;
+        T)
+          if (( selectable )); then
+            __remove_all_tacks
           fi
           ;;
         $'\x15') # Ctrl+u
