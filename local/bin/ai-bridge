@@ -1042,8 +1042,8 @@ __remove_info() {
 }
 
 # 選んだペイン $1 のAIを一覧の上に固定する順番(数)を小窓で書かせ,tack_dir のそのAIのセッションIDのファイルに置く
-# (今の順番を入れておき,空で確定すると固定を外す,欄は数字しか打てないが,Tab の補完等で数でない答えになった時は置かずに知らせる)
-# (小窓は3桁が欄を送らずに見える幅にして3字までしか打てなくし,題はその幅の枠に収まる tack だけにする)
+# (今の順番を入れておき,空で確定すると固定を外す,欄は数字しか打てないが,Tab の補完等で数でない答えや3桁以上になった時は置かずに知らせる)
+# (順番は2桁までにして欄は2字までしか打てなくし,小窓は3桁が欄を送らずに見える幅のまま,題はその幅の枠に収まる tack だけにする)
 __edit_tack() {
   local target session_id tmp
 
@@ -1055,12 +1055,12 @@ __edit_tack() {
   fi
   : >| "$work_dir/popup_out"
   tmux display-popup -E -w 8 -h 3 -T tack \
-    -e "AI_BRIDGE_POPUP_IN=$tack_dir/$session_id" -e "AI_BRIDGE_POPUP_OUT=$work_dir/popup_out" -e AI_BRIDGE_POPUP_MAX=3 -e AI_BRIDGE_POPUP_DIGITS=1 \
+    -e "AI_BRIDGE_POPUP_IN=$tack_dir/$session_id" -e "AI_BRIDGE_POPUP_OUT=$work_dir/popup_out" -e AI_BRIDGE_POPUP_MAX=2 -e AI_BRIDGE_POPUP_DIGITS=1 \
     zsh -f -c "$popup_editor" 2>/dev/null || true
   REPLY=$(<"$work_dir/popup_out")
   [[ $REPLY == '='* ]] || return 0
-  if [[ ${REPLY#=} != (|<->) ]]; then
-    tmux display-message "Tack order must be a number: ${${REPLY#=}//\#/##}" 2>/dev/null || true
+  if [[ ${REPLY#=} != (|[0-9]|[0-9][0-9]) ]]; then
+    tmux display-message "Tack order must be a number up to 2 digits: ${${REPLY#=}//\#/##}" 2>/dev/null || true
     return 0
   fi
   tmp=$tack_dir/.$session_id.$EPOCHREALTIME
