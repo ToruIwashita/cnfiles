@@ -1043,7 +1043,8 @@ __remove_info() {
 
 # 選んだペイン $1 のAIを一覧の上に固定する順番(数)を小窓で書かせ,tack_dir のそのAIのセッションIDのファイルに置く
 # (今の順番を入れておき,空で確定すると固定を外す,欄は数字しか打てないが,Tab の補完等で数でない答えや3桁以上になった時は置かずに知らせる)
-# (順番は2桁までにして欄は2字までしか打てなくし,小窓は3桁が欄を送らずに見える幅のまま,題はその幅の枠に収まる tack だけにする)
+# (順番は2桁までにして欄は2字までしか打てなくする,欄はカーソルが右端の1桁に来ると送られるため,小窓は2桁が欄を送らずに見える一番狭い幅7にし
+#  (左の見出しの空白と右端の1桁で,2桁を打った時の左右の空きがそろう),題は tmux が枠に出せる字数(幅-4)に収まる3字の No. にする)
 __edit_tack() {
   local target session_id tmp
 
@@ -1054,7 +1055,7 @@ __edit_tack() {
     return 0
   fi
   : >| "$work_dir/popup_out"
-  tmux display-popup -E -w 8 -h 3 -T tack \
+  tmux display-popup -E -w 7 -h 3 -T No. \
     -e "AI_BRIDGE_POPUP_IN=$tack_dir/$session_id" -e "AI_BRIDGE_POPUP_OUT=$work_dir/popup_out" -e AI_BRIDGE_POPUP_MAX=2 -e AI_BRIDGE_POPUP_DIGITS=1 \
     zsh -f -c "$popup_editor" 2>/dev/null || true
   REPLY=$(<"$work_dir/popup_out")
