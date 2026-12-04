@@ -574,7 +574,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+k: activate Terminal and focus ai-agent-session pane",
+                                "description": "Ctrl+Cmd+k: activate iTerm2 and focus ai-agent-session pane",
                                 "from": {
                                     "key_code": "k",
                                     "modifiers": {
@@ -583,7 +583,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "osascript -e 'tell application \"Terminal\" to activate' && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default select-pane -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt)"
+                                        "shell_command": "open -b com.googlecode.iterm2 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default select-pane -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt)"
                                     }
                                 ],
                                 "type": "basic"
