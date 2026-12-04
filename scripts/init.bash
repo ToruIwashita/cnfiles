@@ -418,28 +418,12 @@ else
   mkdir -p $AI_AGENTS_STATE_DIR_PATH/ai_push/grants
 fi
 
-# ai_agents current_tmux_ai_agent.txt file
-if [[ -f $AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent.txt ]]; then
-  _printf "\e[32m$AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent.txt file already exists\e[0m\n"
+# ai_agents tmux_ai_agent_target.txt file
+if [[ -f $AI_AGENTS_CONFIG_DIR_PATH/tmux_ai_agent_target.txt ]]; then
+  _printf "\e[32m$AI_AGENTS_CONFIG_DIR_PATH/tmux_ai_agent_target.txt file already exists\e[0m\n"
 else
-  _printf "\e[31mcreate file $AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent.txt\e[0m\n"
-  echo "$AI_AGENT" > $AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent.txt
-fi
-
-# ai_agents current_tmux_ai_agent_session.txt file
-if [[ -f $AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent_session.txt ]]; then
-  _printf "\e[32m$AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent_session.txt file already exists\e[0m\n"
-else
-  _printf "\e[31mcreate file $AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent_session.txt\e[0m\n"
-  echo "$TMUX_AI_AGENT_SESSION" > $AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent_session.txt
-fi
-
-# ai_agents current_tmux_ai_agent_command_prefix.txt file
-if [[ -f $AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent_command_prefix.txt ]]; then
-  _printf "\e[32m$AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent_command_prefix.txt file already exists\e[0m\n"
-else
-  _printf "\e[31mcreate file $AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent_command_prefix.txt\e[0m\n"
-  echo "/" > $AI_AGENTS_CONFIG_DIR_PATH/current_tmux_ai_agent_command_prefix.txt
+  _printf "\e[31mcreate file $AI_AGENTS_CONFIG_DIR_PATH/tmux_ai_agent_target.txt\e[0m\n"
+  echo "$TMUX_AI_AGENT_TARGET" > $AI_AGENTS_CONFIG_DIR_PATH/tmux_ai_agent_target.txt
 fi
 
 # ai_agents ai_agent_sessions.txt file
@@ -537,14 +521,6 @@ if [[ -L $LOCAL_BIN_DIR_PATH/git-protect-push ]]; then
 else
   _printf "\e[31mcreate symlink $LOCAL_BIN_DIR_PATH/git-protect-push\e[0m\n"
   ln -is $BASE_DIR_PATH/local/bin/git-protect-push $LOCAL_BIN_DIR_PATH/git-protect-push
-fi
-
-# switch-tmux-ai-session
-if [[ -L $LOCAL_BIN_DIR_PATH/switch-tmux-ai-session ]]; then
-  _printf "\e[32m$LOCAL_BIN_DIR_PATH/switch-tmux-ai-session symlink already exists\e[0m\n"
-else
-  _printf "\e[31mcreate symlink $LOCAL_BIN_DIR_PATH/switch-tmux-ai-session\e[0m\n"
-  ln -is $BASE_DIR_PATH/local/bin/switch-tmux-ai-session $LOCAL_BIN_DIR_PATH/switch-tmux-ai-session
 fi
 
 # open-tmux-cursor-url

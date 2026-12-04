@@ -19,7 +19,7 @@ zmodload -F zsh/files b:zf_mv
 zmodload -F zsh/stat b:zstat
 
 # 置き場は役割で分ける(新しいファイルもこれに従う)
-#   設定 AI_AGENTS_CONFIG_DIR_PATH: 人が決めて置くもの(どのAIを使うか等)
+#   設定 AI_AGENTS_CONFIG_DIR_PATH: 人が決めて置くもの(Karabiner で命令を送るAI等)
 #   データ AI_AGENTS_DATA_DIR_PATH: 人が書いたもの(+ のメモ・t で一覧の上に固定する順番・保存済みのセッションの一覧),AIのサンドボックスの中のコマンドからも書ける
 #   状態 AI_AGENTS_STATE_DIR_PATH: ai-bridge と hook が書く今の様子(AIごとの状態・O で保存したAI・push の許可),
 #     AIのサンドボックスの中からは書けない(Claude も Codex も hook はサンドボックスの外で動くため,状態の置き場を書ける場所に入れなくてよい)
