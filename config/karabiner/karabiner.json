@@ -270,25 +270,6 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+x: send '/new' + Tab + Enter",
-                                "from": {
-                                    "key_code": "x",
-                                    "modifiers": {
-                                        "mandatory": ["control", "command"]
-                                    }
-                                },
-                                "to": [
-                                    {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/new\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
-                                    }
-                                ],
-                                "type": "basic"
-                            }
-                        ]
-                    },
-                    {
-                        "manipulators": [
-                            {
                                 "description": "Ctrl+Cmd+v: paste to ai-agent-session",
                                 "from": {
                                     "key_code": "v",
@@ -308,7 +289,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+y: send '/precompact' + Tab",
+                                "description": "Ctrl+Cmd+y: send '/local-init-dev' + Tab + Enter",
                                 "from": {
                                     "key_code": "y",
                                     "modifiers": {
@@ -317,7 +298,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/precompact\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/local-init-dev\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -327,7 +308,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+Shift+y: send '/create-or-update-pr' + Tab + Enter",
+                                "description": "Ctrl+Cmd+Shift+y: send '/create-branch-and-commit' + Tab + Enter",
                                 "from": {
                                     "key_code": "y",
                                     "modifiers": {
@@ -336,7 +317,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-or-update-pr\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-branch-and-commit\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -365,7 +346,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+Shift+u: send '/create-branch-and-commit' + Tab + Enter",
+                                "description": "Ctrl+Cmd+Shift+u: send '/create-commit' + Tab + Enter",
                                 "from": {
                                     "key_code": "u",
                                     "modifiers": {
@@ -374,7 +355,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-branch-and-commit\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-commit\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -403,7 +384,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+Shift+i: send '/create-commit' + Tab + Enter",
+                                "description": "Ctrl+Cmd+Shift+i: send '/amend-commit' + Tab + Enter",
                                 "from": {
                                     "key_code": "i",
                                     "modifiers": {
@@ -412,7 +393,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-commit\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/amend-commit\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -441,7 +422,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+Shift+o: send '/amend-commit' + Tab + Enter",
+                                "description": "Ctrl+Cmd+Shift+o: send '/rebuild-commits' + Tab + Enter",
                                 "from": {
                                     "key_code": "o",
                                     "modifiers": {
@@ -450,7 +431,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/amend-commit\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/rebuild-commits\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -517,7 +498,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+h: send '/kick-tmp-prompt' + Tab + Enter",
+                                "description": "Ctrl+Cmd+h: send '/work-through-points-one-by-one' + Tab",
                                 "from": {
                                     "key_code": "h",
                                     "modifiers": {
@@ -526,7 +507,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/kick-tmp-prompt\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/work-through-points-one-by-one\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab"
                                     }
                                 ],
                                 "type": "basic"
@@ -536,7 +517,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+Shift+h: send '/fill-task-outline' + Tab",
+                                "description": "Ctrl+Cmd+Shift+h: send '/navigate-work-steps-one-by-one' + Tab",
                                 "from": {
                                     "key_code": "h",
                                     "modifiers": {
@@ -545,7 +526,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/fill-task-outline\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/navigate-work-steps-one-by-one\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab"
                                     }
                                 ],
                                 "type": "basic"
@@ -574,7 +555,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+Shift+j: send '/np' + Tab",
+                                "description": "Ctrl+Cmd+Shift+j: send '/dump-latest-output-to-tmp-dump-html-with-record' + Tab + Enter",
                                 "from": {
                                     "key_code": "j",
                                     "modifiers": {
@@ -583,7 +564,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/np\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/dump-latest-output-to-tmp-dump-html-with-record\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -612,7 +593,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+Shift+k: send '/local-init-dev' + Tab",
+                                "description": "Ctrl+Cmd+Shift+k: send '/forge-ruby-code-in-committed-diff-and-git-diff' + Tab + Enter",
                                 "from": {
                                     "key_code": "k",
                                     "modifiers": {
@@ -621,7 +602,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/local-init-dev\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/forge-ruby-code-in-committed-diff-and-git-diff\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -650,7 +631,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+Shift+l: send '/start-task' + Tab",
+                                "description": "Ctrl+Cmd+Shift+l: send '/multiple-review-in-committed-diff-and-git-diff-with-comment' + Tab + Enter",
                                 "from": {
                                     "key_code": "l",
                                     "modifiers": {
@@ -659,7 +640,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/start-task\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/multiple-review-in-committed-diff-and-git-diff-with-comment\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -669,7 +650,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+;: send '/save-session' + Tab",
+                                "description": "Ctrl+Cmd+;: send '/rr' + Tab + Enter",
                                 "from": {
                                     "key_code": "semicolon",
                                     "modifiers": {
@@ -678,7 +659,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/save-session\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/rr\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -688,54 +669,16 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+:: send '/delete-saved-session' + Tab + Enter",
+                                "description": "Ctrl+Cmd+Shift+;: send '/create-or-update-pr' + Tab + Enter",
                                 "from": {
-                                    "key_code": "quote",
-                                    "modifiers": {
-                                        "mandatory": ["control", "command"]
-                                    }
-                                },
-                                "to": [
-                                    {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/delete-saved-session\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
-                                    }
-                                ],
-                                "type": "basic"
-                            }
-                        ]
-                    },
-                    {
-                        "manipulators": [
-                            {
-                                "description": "Ctrl+Cmd+]: send '/create-worklog' + Tab + Enter",
-                                "from": {
-                                    "key_code": "backslash",
-                                    "modifiers": {
-                                        "mandatory": ["control", "command"]
-                                    }
-                                },
-                                "to": [
-                                    {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-worklog\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
-                                    }
-                                ],
-                                "type": "basic"
-                            }
-                        ]
-                    },
-                    {
-                        "manipulators": [
-                            {
-                                "description": "Ctrl+Cmd+Shift+]: send '/create-worklog-from-latest-doc' + Tab + Enter",
-                                "from": {
-                                    "key_code": "backslash",
+                                    "key_code": "semicolon",
                                     "modifiers": {
                                         "mandatory": ["control", "command", "shift"]
                                     }
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-worklog-from-latest-doc\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-or-update-pr\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -783,7 +726,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+,: send '/multiple-review-in-committed-diff-and-git-diff-with-comment' + Tab + Enter",
+                                "description": "Ctrl+Cmd+,: send '/create-worklog' + Tab + Enter",
                                 "from": {
                                     "key_code": "comma",
                                     "modifiers": {
@@ -792,7 +735,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/multiple-review-in-committed-diff-and-git-diff-with-comment\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-worklog\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
@@ -802,7 +745,7 @@
                     {
                         "manipulators": [
                             {
-                                "description": "Ctrl+Cmd+.: send '/forge-ruby-code-in-committed-diff-and-git-diff' + Tab + Enter",
+                                "description": "Ctrl+Cmd+.: send '/create-worklog-from-latest-doc' + Tab + Enter",
                                 "from": {
                                     "key_code": "period",
                                     "modifiers": {
@@ -811,64 +754,7 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/forge-ruby-code-in-committed-diff-and-git-diff\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
-                                    }
-                                ],
-                                "type": "basic"
-                            }
-                        ]
-                    },
-                    {
-                        "manipulators": [
-                            {
-                                "description": "Ctrl+Cmd+-: send '/rebuild-commits' + Tab + Enter",
-                                "from": {
-                                    "key_code": "hyphen",
-                                    "modifiers": {
-                                        "mandatory": ["control", "command"]
-                                    }
-                                },
-                                "to": [
-                                    {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/rebuild-commits\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
-                                    }
-                                ],
-                                "type": "basic"
-                            }
-                        ]
-                    },
-                    {
-                        "manipulators": [
-                            {
-                                "description": "Ctrl+Cmd+\\: send '/prune-qa-comments-in-git-diff' + Tab + Enter",
-                                "from": {
-                                    "key_code": "international3",
-                                    "modifiers": {
-                                        "mandatory": ["control", "command"]
-                                    }
-                                },
-                                "to": [
-                                    {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/prune-qa-comments-in-git-diff\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
-                                    }
-                                ],
-                                "type": "basic"
-                            }
-                        ]
-                    },
-                    {
-                        "manipulators": [
-                            {
-                                "description": "Ctrl+Cmd+Shift+\\: send '/prune-review-comments-in-git-diff' + Tab + Enter",
-                                "from": {
-                                    "key_code": "international3",
-                                    "modifiers": {
-                                        "mandatory": ["control", "command", "shift"]
-                                    }
-                                },
-                                "to": [
-                                    {
-                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/prune-review-comments-in-git-diff\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
+                                        "shell_command": "~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) \"/create-worklog-from-latest-doc\" && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Tab && sleep 0.1 && ~/local/bin/tmux -S /private/tmp/tmux-fixed/default send-keys -t $(cat ~/.config/ai_agents/tmux_ai_agent_target.txt) Enter"
                                     }
                                 ],
                                 "type": "basic"
