@@ -13,7 +13,7 @@ OPEN_COMMAND_PATH=$(command -v open)
 
 # ai
 AI_AGENT=claude
-TMUX_AI_AGENT_SESSION="ai-agent-session:1.{bottom}"
+TMUX_AI_AGENT_SESSION="ai-manage-session:1.1"
 
 # homebrew
 HOMEBREW_INSTALL_DIR_PATH=/opt/homebrew
