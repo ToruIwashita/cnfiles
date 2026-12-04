@@ -300,6 +300,7 @@
       }
     ]
   },
+  "enableArtifact": false,
   "statusLine": {
     "type": "command",
     "command": "claude-code-statusline",
@@ -360,7 +361,6 @@
   "tui": "default",
   "skipWorkflowUsageWarning": true,
   "preferredNotifChannel": "terminal_bell",
-  "enableArtifact": false,
   "idleCompaction": false,
   "switchModelsOnFlag": false,
   "teammateMode": "in-process"
