@@ -12,7 +12,7 @@ OS_INFO=darwin
 OPEN_COMMAND_PATH=$(command -v open)
 
 # ai
-TMUX_AI_AGENT_TARGET="ai-manage-session:1.0"
+TMUX_AI_AGENT_TARGET="ai-manage-session:1.1"
 
 # homebrew
 HOMEBREW_INSTALL_DIR_PATH=/opt/homebrew
