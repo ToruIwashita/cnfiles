@@ -5,6 +5,7 @@
 #   ai-bridge           # 自動更新表示(1秒間隔, Escで終了)
 #   ai-bridge --once    # 1回だけ出力して終了
 #   ai-bridge --session <セッション名>  # d・C-d・Space でAIを起動する先のtmuxセッションを指定する(無ければこのai-bridgeがいるセッション)
+#   ai-bridge --view-only  # 一覧を見せるだけにする(単独の Esc で終える以外のキーを受け付けない)
 #
 # 表示対象:
 #   tmux内のエージェント: <pane_id>.state (TARGET=セッション:window.pane)
@@ -859,9 +860,11 @@ __usage_lines_shared() {
 
 # 一覧の1行目(見出しと時刻)を出力する
 # 選べる時のキーの説明は4つに分けて ? で切り替え(key_help),ここにはその1つ目を時刻と並べて書く
-# (選べない時は ? と選ぶ操作が使えないため,使える a・E・X・Esc だけを書く)
+# (選べない時は ? と選ぶ操作が使えないため,使える a・E・X・Esc だけを書き,--view-only の時は Esc しか使えないため,そのことと Esc だけを書く)
 __render_title() {
-  if (( ${selectable:-0} )); then
+  if (( view_only )); then
+    print -r -- "AI Bridge view-only $(strftime '%H:%M:%S' $EPOCHSECONDS)  (Esc:quit)"
+  elif (( ${selectable:-0} )); then
     print -r -- "AI Bridge  $(strftime '%H:%M:%S' $EPOCHSECONDS)  "'(a:activity d/C-d:new m:move Space:select-saved \:edit-saved Esc:quit ?:other-keys)'
   else
     print -r -- "AI Bridge  $(strftime '%H:%M:%S' $EPOCHSECONDS)  (a:activity E:restart-all X:exit-all Esc:quit)"
@@ -1162,7 +1165,7 @@ __start_agent_in_repo() {
   __start_agent_window "$1" "$REPLY"
 }
 
-# ウィンドウのペイン $1 を上の30%に縮めてai-bridgeを動かし,下に作ったペインで $3 のコマンドを $2 のディレクトリで実行する(prefix + a と同じ形)
+# ウィンドウのペイン $1 を上の30%に縮めて一覧を見せるだけのai-bridge(--view-only)を動かし,下に作ったペインで $3 のコマンドを $2 のディレクトリで実行する(prefix + a と同じ形)
 # 作ったAIのペインを REPLY に入れる($4 に --keep-top を付けると,上のペインはそのまま使う)
 # 下のペインはこのai-bridgeが下に開く欄と同じ大きさになるため,入れ替えて開いても大きさが変わらず,描き直しで表示が崩れない
 # コマンドは zsh の C-d 等と同じく入力欄に打って実行する(シェルの準備ができる前に打った文字も溜まって実行される,prefix + a の ai-bridge と同じ)
@@ -1179,7 +1182,7 @@ __make_agent_window() {
   height=$(tmux display -p -t "$top" '#{window_height}' 2>/dev/null || print 0)
   (( ! height )) || tmux resize-pane -t "$top" -y $(__fit_height $height) 2>/dev/null || true
   # 上のペインで何か動いている時(R で既にあるペインを使う時)は,打ったキーがそれへの操作になるため ai-bridge を起動しない
-  [[ ${4:-} == --keep-top ]] || tmux send-keys -t "$top" 'ai-bridge' Enter 2>/dev/null || true
+  [[ ${4:-} == --keep-top ]] || tmux send-keys -t "$top" 'ai-bridge --view-only' Enter 2>/dev/null || true
   __run_agent_in_pane "$bottom" "$command"
   REPLY=$bottom
 }
@@ -2047,7 +2050,7 @@ __restore_agent() {
       return 0
     fi
     if [[ -n $top && -n $bottom ]] && (( ${#panes} == 2 )) && __is_idle_shell "$bottom_tty" "$bottom_cmd"; then
-      [[ -n $keep ]] || tmux send-keys -t "$top" 'ai-bridge' Enter 2>/dev/null || true
+      [[ -n $keep ]] || tmux send-keys -t "$top" 'ai-bridge --view-only' Enter 2>/dev/null || true
       __run_agent_in_pane "$bottom" "$command"
       return 0
     fi
@@ -3159,15 +3162,34 @@ __step_selection() {
 
 # d・C-d・Space でAIを起動する先のtmuxセッション(--session で指定,無ければこのai-bridgeがいるセッション)
 start_session=''
-if [[ ${1:-} == --session ]]; then
-  if (( $# < 2 )) || ! tmux has-session -t "=$2" 2>/dev/null; then
-    print -r -- "ai-bridge: --session requires an existing tmux session name" 1>&2
-    exit 1
-  fi
-  start_session=$2
-fi
+# --view-only の時は一覧を見せるだけにし,単独の Esc で終える以外のキーを受け付けない
+integer once view_only
+while (( $# )); do
+  case $1 in
+    --session)
+      if (( $# < 2 )) || ! tmux has-session -t "=$2" 2>/dev/null; then
+        print -r -- "ai-bridge: --session requires an existing tmux session name" 1>&2
+        exit 1
+      fi
+      start_session=$2
+      shift 2
+      ;;
+    --once)
+      once=1
+      shift
+      ;;
+    --view-only)
+      view_only=1
+      shift
+      ;;
+    *)
+      print -r -- "ai-bridge: unknown option -- '$1'" 1>&2
+      exit 1
+      ;;
+  esac
+done
 
-if [[ ${1:-} == --once ]]; then
+if (( once )); then
   # データ行は,頭の優先度・キー・TARGETと,BRANCH とメモを外し,いつもの一覧の列だけをつないで出す
   __render | while IFS= read -r line; do
     if [[ $line == *$'\t'* ]]; then
@@ -3206,6 +3228,8 @@ __write_ctl
 # C-y は macOS の端末では遅延サスペンド(dsusp)に割り当てられていて,読んだ時点でこのai-bridgeが止まるため,動いている間だけ外す
 stty_saved=$(stty -g 2>/dev/null || true)
 stty dsusp undef 2>/dev/null || true
+# --view-only の時は,C-c・C-\・C-z(シグナル)と C-o・C-v(出力の破棄・次の字の引用)も端末で効かないよう止め,ほかのキーと同じく読んで捨てる
+(( ! view_only )) || stty -isig -iexten 2>/dev/null || true
 # ペインを閉じた時は描き直しや停止が失敗し得るが,set -e で後片付けが途中で止まらないよう失敗しても続ける
 # 拡張キーは止めずに終えると,閉じた後のシェルにも Shift+Enter 等が拡張キーの並びのまま届くため止める
 # シェルから起動したペインを閉じた時(x・X が上のai-bridgeを閉じる時も)は,後片付けの途中にもシグナルが届いて rm が止められ,一時ディレクトリが残るため,
@@ -3219,7 +3243,8 @@ trap 'size_stale=1' WINCH
 printf '\e[?1049h\e[?7l\e[?25l\e[?1004h\e[>4;1m'
 
 # iTerm2のウィンドウをまたいだジャンプはmacOSのAppleScriptで行うため,macOS以外やtmuxの外では選択自体を無効にする
-if [[ $OSTYPE == darwin* && -n ${TMUX:-} ]] && (( $+commands[osascript] )); then
+# (--view-only の時もキーで選べないため無効にし,行の頭の番号も出さない)
+if (( ! view_only )) && [[ $OSTYPE == darwin* && -n ${TMUX:-} ]] && (( $+commands[osascript] )); then
   selectable=1
 else
   selectable=0
@@ -3266,6 +3291,10 @@ while :; do
   if [[ -t 0 ]]; then
     # 押したキーがエコーされると,カーソルのある画面右下に ^N 等が次の再描画まで残るため -s で抑える
     if read -s -t 0.1 -k 1 key 2>/dev/null; then
+      # --view-only の時は Esc 以外のキーを読み捨てる(Esc で始まるものは下の Esc の扱いで,単独なら終え,矢印キー・フォーカスの出入り等の並びは読み終えてから捨てる)
+      if (( view_only )) && [[ $key != $'\e' ]]; then
+        continue
+      fi
       # 終了・再起動の確かめを出している間は,y で実行し,それ以外のキーでは取り消すだけにする
       # (Esc で始まるもの(単独のEsc・フォーカスの出入り等)は下の Esc の扱いで取り消す)
       if [[ -n $confirm_action && $key != $'\e' ]]; then
@@ -3316,6 +3345,8 @@ while :; do
               esc_seq+=$rest
             done
           fi
+          # --view-only の時は,読み終えた並び(矢印キー・C-;・フォーカスの出入り等)で何もしない
+          (( ! view_only )) || continue
           # フォーカスが外れた(\e[O)時,この一覧のウィンドウがカレントでなくなっていればウィンドウを移ったと覚えておく
           # (アプリの切り替えではカレントのウィンドウが変わらないので,そこから戻ってもC-lで開いたウィンドウは閉じない)
           if [[ $esc_seq == '[O' ]] && (( ${#dir_panes} )) && [[ $(tmux display -p -t "${TMUX_PANE:-}" '#{window_active}' 2>/dev/null) == 0 ]]; then
