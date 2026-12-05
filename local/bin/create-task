@@ -1,0 +1,147 @@
+#!/usr/bin/env zsh
+# タスク管理で,タイトルからタスクのディレクトリと最初の作業指示のファイルを作り,作ったファイルのパスを出す(Vim の :CreateTask と同じ規則)
+#
+# 使い方:
+#   create-task <title> (-t --template <template> | -n --no-template)
+#
+# 設定は Vim の g:task_manager_* と同じ値を環境変数で受け取り,無ければ動かない
+#   TASK_ROOT_DIR_PATH: タスクのディレクトリを作る所
+#   TASK_DIR_PREFIX: ディレクトリ名の頭に付ける日付の形(strftime の形,タイトルとの区切りの _ は含めない)
+#   TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH: 作業指示のテンプレートの置き場
+#
+# ディレクトリは <TASK_ROOT_DIR_PATH>/<今日の日付>_<title>,ファイルはその中の 00_latest_<title>_instructions.md
+# テンプレートの連番の印 <`番号:0N`> だけを 0N に置き換え,説明の印 <`番号:説明`> は後で埋めるため残す
+# (Vim はタイトルに . があると拡張子が付いているとみなして .md を付けないが,作業指示のファイルとして読まれるよう,いつも .md を付ける)
+set -eu
+zmodload zsh/datetime
+
+local self_cmd help template title root_dir prefix_format template_dir prefix dir_path file_path
+local -a args
+integer no_template
+
+self_cmd=${0:t}
+help="Try \`$self_cmd --help' for more information."
+
+__usage() {
+  local env_name
+  local -a templates
+
+  print -r -- "usage: $self_cmd <title> (-t --template <template> | -n --no-template)"
+  print -r -- "       $self_cmd -h --help"
+  print -r -- ""
+  print -r -- "Create <root>/<date prefix>_<title>/00_latest_<title>_instructions.md and print its path."
+  print -r -- "Only the sequence placeholders (<\`N:0N\`>) of the template are filled."
+  print -r -- ""
+  print -r -- "environment:"
+  for env_name in TASK_ROOT_DIR_PATH TASK_DIR_PREFIX TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH; do
+    print -r -- "  $env_name=${(P)env_name:-(not set)}"
+  done
+  print -r -- ""
+  print -r -- "templates:"
+  if [[ -z ${TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH:-} ]]; then
+    print -r -- "  (set TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH to list templates)"
+    return 0
+  fi
+  templates=($TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH/*(N.:t))
+  if (( ! ${#templates} )); then
+    print -r -- "  (no template in $TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH)"
+    return 0
+  fi
+  print -rl -- "  "${^templates}
+}
+
+__fail() { # $1=メッセージ
+  print -r -- "$self_cmd: $1" 1>&2
+  exit 1
+}
+
+# $1 が TASK_DIR_PREFIX の形で作った日付か(読み取りは後ろの余計な字を見逃すため,同じ形で書き戻して元と一致するかまで見る)
+__is_date_prefix() {
+  local epoch back
+
+  strftime -r -q -s epoch $prefix_format $1 || return 1
+  strftime -s back $prefix_format $epoch
+  [[ $back == "$1" ]]
+}
+
+while (( $# > 0 )); do
+  case "$1" in
+    -t | --template)
+      if [[ -z ${2:-} || ${2:-} == -* ]]; then
+        print -r -- "$self_cmd: option requires an argument -- '$1'" 1>&2
+        print -r -- "$help" 1>&2
+        exit 1
+      fi
+      template=$2
+      shift 2
+      ;;
+    -n | --no-template)
+      no_template=1
+      shift 1
+      ;;
+    -h | --help)
+      __usage
+      exit 0
+      ;;
+    -- | -) # Stop option processing
+      shift
+      args+=("$@")
+      break
+      ;;
+    -*)
+      print -r -- "$self_cmd: unknown option -- '$1'" 1>&2
+      print -r -- "$help" 1>&2
+      exit 1
+      ;;
+    *)
+      args+=("$1")
+      shift 1
+      ;;
+  esac
+done
+
+if (( ${#args} != 1 )); then
+  print -r -- "$self_cmd: requires exactly 1 argument (title)" 1>&2
+  print -r -- "$help" 1>&2
+  exit 1
+fi
+if (( no_template )) && [[ -n $template ]]; then
+  __fail "--template and --no-template cannot be used together"
+fi
+if (( ! no_template )) && [[ -z $template ]]; then
+  __fail "requires --template <template> or --no-template (templates are listed in --help)"
+fi
+
+root_dir=${${TASK_ROOT_DIR_PATH:-}%/}
+prefix_format=${TASK_DIR_PREFIX:-}
+template_dir=${${TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH:-}%/}
+[[ -n $root_dir ]] || __fail "TASK_ROOT_DIR_PATH is not set"
+[[ -d $root_dir ]] || __fail "TASK_ROOT_DIR_PATH is not a directory: $root_dir"
+[[ -n $prefix_format ]] || __fail "TASK_DIR_PREFIX is not set"
+[[ $prefix_format != *_* ]] || __fail "TASK_DIR_PREFIX must not contain '_' (it separates the date prefix from the title)"
+[[ -n $template_dir ]] || __fail "TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH is not set"
+[[ -d $template_dir ]] || __fail "TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH is not a directory: $template_dir"
+
+title=${args[1]}
+[[ -n $title ]] || __fail "title must not be empty"
+[[ $title != */* ]] || __fail "title must not contain '/': $title"
+# 日付の付いたディレクトリ名をそのまま渡すと日付が二重になるため,日付で始まるタイトルは断る
+if [[ $title == *_* ]] && __is_date_prefix ${title%%_*}; then
+  __fail "title must not start with the date prefix (pass the title only): $title"
+fi
+if (( ! no_template )); then
+  [[ $template != */* && -f $template_dir/$template ]] || __fail "template not found: $template (templates are listed in --help)"
+fi
+
+strftime -s prefix $prefix_format $EPOCHSECONDS
+dir_path=$root_dir/${prefix}_$title
+file_path=$dir_path/00_latest_${title}_instructions.md
+[[ ! -e $file_path ]] || __fail "already exists: $file_path"
+
+mkdir -p -- $dir_path
+if (( no_template )); then
+  : > $file_path
+else
+  sed -E 's/<`[0-9]+:(0[0-9])`>/\1/g' $template_dir/$template > $file_path
+fi
+print -r -- $file_path

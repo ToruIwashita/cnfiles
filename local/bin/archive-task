@@ -1,0 +1,102 @@
+#!/usr/bin/env zsh
+# タスク管理で,終わったタスクのディレクトリを <TASK_ROOT_DIR_PATH>/archived_tasks へ名前のまま移し,移した先のパスを出す(Vim の :ArchiveTask と同じ)
+#
+# 使い方:
+#   archive-task <task directory name>
+#
+# 設定は Vim の g:task_manager_* と同じ値を環境変数で受け取り,無ければ動かない
+#   TASK_ROOT_DIR_PATH: タスクのディレクトリの置き場
+#   TASK_DIR_PREFIX: ディレクトリ名の頭に付けた日付の形(strftime の形)
+#
+# 名前は <日付>_<タイトル> の形だけを受け付け,置き場の中の別用途のディレクトリ(archived_tasks 等)は移さない
+# Vim の :ArchiveTask は開いているバッファを保存してから移すが,このコマンドからは Vim のバッファを扱えないため,
+# Vim で開いているファイルがある(スワップファイルがある)時は移さない
+set -eu
+zmodload zsh/datetime
+
+local self_cmd help name root_dir prefix_format archive_dir src dst
+local -a args swaps
+
+self_cmd=${0:t}
+help="Try \`$self_cmd --help' for more information."
+
+__usage() {
+  local env_name
+
+  print -r -- "usage: $self_cmd <task directory name>"
+  print -r -- "       $self_cmd -h --help"
+  print -r -- ""
+  print -r -- "Move <root>/<date prefix>_<title> to <root>/archived_tasks/ and print the new path."
+  print -r -- "Refuse when a file in it is open in Vim (a swap file exists)."
+  print -r -- ""
+  print -r -- "environment:"
+  for env_name in TASK_ROOT_DIR_PATH TASK_DIR_PREFIX; do
+    print -r -- "  $env_name=${(P)env_name:-(not set)}"
+  done
+}
+
+__fail() { # $1=メッセージ
+  print -r -- "$self_cmd: $1" 1>&2
+  exit 1
+}
+
+# $1 が TASK_DIR_PREFIX の形で作った日付か(読み取りは後ろの余計な字を見逃すため,同じ形で書き戻して元と一致するかまで見る)
+__is_date_prefix() {
+  local epoch back
+
+  strftime -r -q -s epoch $prefix_format $1 || return 1
+  strftime -s back $prefix_format $epoch
+  [[ $back == "$1" ]]
+}
+
+while (( $# > 0 )); do
+  case "$1" in
+    -h | --help)
+      __usage
+      exit 0
+      ;;
+    -- | -) # Stop option processing
+      shift
+      args+=("$@")
+      break
+      ;;
+    -*)
+      print -r -- "$self_cmd: unknown option -- '$1'" 1>&2
+      print -r -- "$help" 1>&2
+      exit 1
+      ;;
+    *)
+      args+=("$1")
+      shift 1
+      ;;
+  esac
+done
+
+if (( ${#args} != 1 )); then
+  print -r -- "$self_cmd: requires exactly 1 argument (task directory name)" 1>&2
+  print -r -- "$help" 1>&2
+  exit 1
+fi
+
+root_dir=${${TASK_ROOT_DIR_PATH:-}%/}
+prefix_format=${TASK_DIR_PREFIX:-}
+[[ -n $root_dir ]] || __fail "TASK_ROOT_DIR_PATH is not set"
+[[ -d $root_dir ]] || __fail "TASK_ROOT_DIR_PATH is not a directory: $root_dir"
+[[ -n $prefix_format ]] || __fail "TASK_DIR_PREFIX is not set"
+[[ $prefix_format != *_* ]] || __fail "TASK_DIR_PREFIX must not contain '_' (it separates the date prefix from the title)"
+
+name=${args[1]}
+if [[ $name == */* || $name != ?*_?* ]] || ! __is_date_prefix ${name%%_*}; then
+  __fail "not a task directory name (<date prefix>_<title>): $name"
+fi
+archive_dir=$root_dir/archived_tasks
+src=$root_dir/$name
+dst=$archive_dir/$name
+[[ -d $src ]] || __fail "task directory not found: $src"
+[[ ! -e $dst ]] || __fail "already exists in archives: $dst"
+swaps=($src/**/.*.sw?(N.))
+(( ! ${#swaps} )) || __fail "a file is open in Vim (swap file: ${swaps[1]}); close it first"
+
+mkdir -p -- $archive_dir
+mv -- $src $dst
+print -r -- $dst

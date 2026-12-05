@@ -21,7 +21,9 @@ let g:memolist_tmp_sql_file_path = $MEMOLIST_TMP_SQL_FILE_PATH
 let g:memolist_tmp_text_file_path = $MEMOLIST_TMP_TEXT_FILE_PATH
 let g:memolist_tmp_uml_file_path = $MEMOLIST_TMP_UML_FILE_PATH
 let g:memolist_tmp_json_file_path = $MEMOLIST_TMP_JSON_FILE_PATH
-let g:agentic_coding_task_template_dir_path = $AGENTIC_CODING_TASK_TEMPLATE_DIR_PATH
+let g:task_root_dir_path = $TASK_ROOT_DIR_PATH
+let g:task_dir_prefix = $TASK_DIR_PREFIX
+let g:task_instruction_file_template_dir_path = $TASK_INSTRUCTION_FILE_TEMPLATE_DIR_PATH
 
 "" 組込みプラグイン
 source $VIMRUNTIME/macros/matchit.vim  " 対応する括弧などにジャンプする

@@ -603,6 +603,30 @@ else
   ln -is $BASE_DIR_PATH/local/bin/claude-code-bash-clipboard $LOCAL_BIN_DIR_PATH/claude-code-bash-clipboard
 fi
 
+# create-task
+if [[ -L $LOCAL_BIN_DIR_PATH/create-task ]]; then
+  _printf "\e[32m$LOCAL_BIN_DIR_PATH/create-task symlink already exists\e[0m\n"
+else
+  _printf "\e[31mcreate symlink $LOCAL_BIN_DIR_PATH/create-task\e[0m\n"
+  ln -is $BASE_DIR_PATH/local/bin/create-task $LOCAL_BIN_DIR_PATH/create-task
+fi
+
+# archive-task
+if [[ -L $LOCAL_BIN_DIR_PATH/archive-task ]]; then
+  _printf "\e[32m$LOCAL_BIN_DIR_PATH/archive-task symlink already exists\e[0m\n"
+else
+  _printf "\e[31mcreate symlink $LOCAL_BIN_DIR_PATH/archive-task\e[0m\n"
+  ln -is $BASE_DIR_PATH/local/bin/archive-task $LOCAL_BIN_DIR_PATH/archive-task
+fi
+
+# delete-task
+if [[ -L $LOCAL_BIN_DIR_PATH/delete-task ]]; then
+  _printf "\e[32m$LOCAL_BIN_DIR_PATH/delete-task symlink already exists\e[0m\n"
+else
+  _printf "\e[31mcreate symlink $LOCAL_BIN_DIR_PATH/delete-task\e[0m\n"
+  ln -is $BASE_DIR_PATH/local/bin/delete-task $LOCAL_BIN_DIR_PATH/delete-task
+fi
+
 # open (macOS open)
 if [[ -L $LOCAL_BIN_DIR_PATH/open ]]; then
   _printf "\e[32m$LOCAL_BIN_DIR_PATH/open symlink already exists\e[0m\n"
